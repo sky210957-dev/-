@@ -1,0 +1,10 @@
+student-savings/
+├── index.html          ← เว็บหลัก (สมัคร/เข้าใช้ + ดูยอดออมทรัพย์)
+├── teacher.html        ← เว็บสำหรับคุณครู (ฟอร์มออม/ถอน)
+├── css/
+│   └── style.css       ← สไตล์รวม
+├── js/
+│   ├── auth.js         ← ระบบสมัคร/เข้าใช้/ออก
+│   ├── storage.js      ← จัดการ localStorage
+│   └── teacher.js      ← ลอจิกหน้าครู
+└── README.md
