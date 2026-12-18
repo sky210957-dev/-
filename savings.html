@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบออมทรัพย์นักเรียน</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Sarabun', 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #1e293b;
+  }
+  .container { max-width: 1000px; margin: 0 auto; }
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header h1 { font-size: 1.8rem; color: #0f766e; }
+  header p { color: #64748b; margin-top: 4px; }
+
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 1.1rem;
+    color: #0f766e;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .stat {
+    background: linear-gradient(135deg, #0f766e, #14b8a6);
+    color: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat .label { font-size: 0.85rem; opacity: 0.9; }
+  .stat .value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  label { display: block; font-size: 0.85rem; color: #475569; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    background: #fff;
+  }
+  input:focus, select:focus {
+    outline: 2px solid #14b8a6;
+    border-color: transparent;
+  }
+  .btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #0f766e; color: #fff; }
+  .btn-danger { background: #fee2e2; color: #b91c1c; }
+  .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+  .actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .student-list { list-style: none; }
+  .student-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 10px;
+  }
+  .student-item:last-child { border-bottom: none; }
+  .student-name { font-weight: 600; }
+  .student-meta { font-size: 0.8rem; color: #64748b; }
+  .balance { font-weight: 700; color: #0f766e; font-size: 1.05rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+  th { color: #64748b; font-weight: 600; font-size: 0.8rem; background: #f8fafc; }
+  .type-deposit { color: #059669; font-weight: 600; }
+  .type-withdraw { color: #dc2626; font-weight: 600; }
+  .empty { text-align: center; color: #94a3b8; padding: 24px 0; }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .toolbar input { flex: 1; min-width: 180px; }
+
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    header h1 { font-size: 1.4rem; }
+    table { font-size: 0.82rem; }
+    th, td { padding: 8px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🏦 ระบบออมทรัพย์นักเรียน</h1>
+    <p>บันทึกการฝาก–ถอนเงินออมของนักเรียน</p>
+  </header>
+
+  <!-- สรุปยอด -->
+  <section class="card">
+    <h2>📊 สรุปภาพรวม</h2>
+    <div class="summary-grid">
+      <div class="stat">
+        <div class="label">จำนวนนักเรียน</div>
+        <div class="value" id="statStudents">0</div>
+      </div>
+      <div class="stat">
+        <div class="label">ยอดออมรวม</div>
+        <div class="value" id="statTotal">0 ฿</div>
+      </div>
+      <div class="stat">
+        <div class="label">จำนวนรายการ</div>
+        <div class="value" id="statTx">0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ฟอร์มเพิ่มนักเรียน -->
+  <section class="card">
+    <h2>👤 เพิ่มนักเรียน</h2>
+    <div class="form-grid">
+      <div>
+        <label for="studentName">ชื่อ–นามสกุล</label>
+        <input type="text" id="studentName" placeholder="เช่น เด็กชายสมชาย ใจดี">
+      </div>
+      <div>
+        <label for="studentClass">ชั้นเรียน</label>
+        <input type="text" id="studentClass" placeholder="เช่น ป.5/1">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="addStudent()">➕ เพิ่มนักเรียน</button>
+    </div>
+  </section>
+
+  <!-- ฟอร์มบันทึกรายการ -->
+  <section class="card">
+    <h2>💵 บันทึกฝาก–ถอน</h2>
+    <div class="form-grid">
+      <div>
+        <label for="txStudent">นักเรียน</label>
+        <select id="txStudent"></select>
+      </div>
+      <div>
+        <label for="txType">ประเภท</label>
+        <select id="txType">
+          <option value="deposit">ฝากเงิน</option>
+          <option value="withdraw">ถอนเงิน</option>
+        </select>
+      </div>
+      <div>
+        <label for="txAmount">จำนวนเงิน (บาท)</label>
+        <input type="number" id="txAmount" min="1" step="0.01" placeholder="0.00">
+      </div>
+      <div>
+        <label for="txDate">วันที่</label>
+        <input type="date" id="txDate">
+      </div>
+      <div>
+        <label for="txNote">หมายเหตุ</label>
+        <input type="text" id="txNote" placeholder="ไม่บังคับ">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="addTransaction()">💾 บันทึกรายการ</button>
+    </div>
+  </section>
+
+  <!-- รายชื่อนักเรียน -->
+  <section class="card">
+    <h2>🧑‍🎓 ยอดออมของนักเรียน</h2>
+    <div class="toolbar">
+      <input type="text" id="searchStudent" placeholder="🔍 ค้นหาชื่อนักเรียน..." oninput="renderStudents()">
+    </div>
+    <ul class="student-list" id="studentList"></ul>
+  </section>
+
+  <!-- ประวัติรายการ -->
+  <section class="card">
+    <h2>📜 ประวัติรายการ</h2>
+    <div class="toolbar">
+      <select id="filterStudent" onchange="renderTransactions()">
+        <option value="all">นักเรียนทุกคน</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>วันที่</th>
+            <th>นักเรียน</th>
+            <th>ประเภท</th>
+            <th>จำนวน</th>
+            <th>หมายเหตุ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="txTable"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  const STORAGE_KEY = 'student-savings-v1';
+  let state = { students: [], transactions: [] };
+
+  // ---------- โหลด/บันทึกข้อมูล ----------
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) state = JSON.parse(raw);
+    } catch (e) {
+      console.warn('โหลดข้อมูลไม่สำเร็จ', e);
+    }
+  }
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ---------- ฟังก์ชันช่วย ----------
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const fmt = n => Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  const findStudent = id => state.students.find(s => s.id === id);
+
+  function studentBalance(id) {
+    return state.transactions
+      .filter(t => t.studentId === id)
+      .reduce((sum, t) => sum + (t.type === 'deposit' ? t.amount : -t.amount), 0);
+  }
+
+  // ---------- เพิ่มนักเรียน ----------
+  function addStudent() {
+    const name = document.getElementById('studentName').value.trim();
+    const cls = document.getElementById('studentClass').value.trim();
+    if (!name) { alert('กรุณากรอกชื่อนักเรียน'); return; }
+    state.students.push({ id: uid(), name, className: cls });
+    saveState();
+    document.getElementById('studentName').value = '';
+    document.getElementById('studentClass').value = '';
+    renderAll();
+  }
+
+  function deleteStudent(id) {
+    const s = findStudent(id);
+    if (!s) return;
+    if (!confirm(`ลบนักเรียน "${s.name}" และรายการทั้งหมดของนักเรียนคนนี้?`)) return;
+    state.students = state.students.filter(x => x.id !== id);
+    state.transactions = state.transactions.filter(t => t.studentId !== id);
+    saveState();
+    renderAll();
+  }
+
+  // ---------- บันทึกรายการ ----------
+  function addTransaction() {
+    const studentId = document.getElementById('txStudent').value;
+    const type = document.getElementById('txType').value;
+    const amount = parseFloat(document.getElementById('txAmount').value);
+    const date = document.getElementById('txDate').value || todayStr();
+    const note = document.getElementById('txNote').value.trim();
+
+    if (!studentId) { alert('กรุณาเลือกนักเรียน'); return; }
+    if (!amount || amount <= 0) { alert('กรุณากรอกจำนวนเงินที่มากกว่า 0'); return; }
+
+    if (type === 'withdraw') {
+      const bal = studentBalance(studentId);
+      if (amount > bal) {
+        alert(`ยอดเงินไม่พอถอน (คงเหลือ ${fmt(bal)} บาท)`);
+        return;
+      }
+    }
+
+    state.transactions.push({ id: uid(), studentId, type, amount, date, note });
+    saveState();
+    document.getElementById('txAmount').value = '';
+    document.getElementById('txNote').value = '';
+    renderAll();
+  }
+
+  function deleteTransaction(id) {
+    if (!confirm('ลบรายการนี้?')) return;
+    state.transactions = state.transactions.filter(t => t.id !== id);
+    saveState();
+    renderAll();
+  }
+
+  // ---------- แสดงผล ----------
+  function renderStudents() {
+    const q = document.getElementById('searchStudent').value.trim().toLowerCase();
+    const list = document.getElementById('studentList');
+    const students = state.students.filter(s =>
+      s.name.toLowerCase().includes(q) || (s.className || '').toLowerCase().includes(q)
+    );
+
+    if (students.length === 0) {
+      list.innerHTML = '<li class="empty">ยังไม่มีนักเรียน (เพิ่มนักเรียนด้านบน)</li>';
+      return;
+    }
+
+    list.innerHTML = students.map(s => {
+      const bal = studentBalance(s.id);
+      return `
+        <li class="student-item">
+          <div>
+            <div class="student-name">${escapeHtml(s.name)}</div>
+            <div class="student-meta">${escapeHtml(s.className || '-')}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="balance">${fmt(bal)} ฿</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">ลบ</button>
+          </div>
+        </li>`;
+    }).join('');
+  }
+
+  function renderTransactions() {
+    const filter = document.getElementById('filterStudent').value;
+    const tbody = document.getElementById('txTable');
+    let txs = [...state.transactions];
+    if (filter !== 'all') txs = txs.filter(t => t.studentId === filter);
+    txs.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
+
+    if (txs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">ยังไม่มีรายการ</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = txs.map(t => {
+      const s = findStudent(t.studentId);
+      const isDep = t.type === 'deposit';
+      return `
+        <tr>
+          <td>${escapeHtml(t.date || '-')}</td>
+          <td>${escapeHtml(s ? s.name : '(ถูกลบ)')}</td>
+          <td class="${isDep ? 'type-deposit' : 'type-withdraw'}">${isDep ? 'ฝาก' : 'ถอน'}</td>
+          <td>${fmt(t.amount)} ฿</td>
+          <td>${escapeHtml(t.note || '-')}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteTransaction('${t.id}')">ลบ</button></td>
+        </tr>`;
+    }).join('');
+  }
+
+  function renderSummary() {
+    const total = state.transactions.reduce(
+      (sum, t) => sum + (t.type === 'deposit' ? t.amount : -t.amount), 0
+    );
+    document.getElementById('statStudents').textContent = state.students.length;
+    document.getElementById('statTotal').textContent = fmt(total) + ' ฿';
+    document.getElementById('statTx').textContent = state.transactions.length;
+  }
+
+  function renderSelects() {
+    const txSel = document.getElementById('txStudent');
+    const filterSel = document.getElementById('filterStudent');
+    const prevTx = txSel.value;
+    const prevFilter = filterSel.value;
+
+    txSel.innerHTML = state.students.length
+      ? state.students.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('')
+      : '<option value="">-- ยังไม่มีนักเรียน --</option>';
+
+    filterSel.innerHTML = '<option value="all">นักเรียนทุกคน</option>' +
+      state.students.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+
+    if (state.students.some(s => s.id === prevTx)) txSel.value = prevTx;
+    if (prevFilter === 'all' || state.students.some(s => s.id === prevFilter)) filterSel.value = prevFilter;
+  }
+
+  function renderAll() {
+    renderSummary();
+    renderSelects();
+    renderStudents();
+    renderTransactions();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  // ---------- เริ่มต้น ----------
+  loadState();
+  document.getElementById('txDate').value = todayStr();
+  renderAll();
+</script>
+</body>
+</html>
